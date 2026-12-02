@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Roll the Block",
+  "description": "Roll a wooden block across floating stone tiles and drop it upright into the hole in 40 computer-checked levels. Free 3D puzzle in your browser.",
+  "about": "Roll the Block is a three-dimensional logic puzzle set high in the sky. A long wooden block, one tile wide and two tiles tall, stands on a path of floating stone tiles. Every move tips it over onto its side or back up onto its end, so the block covers one tile when standing and two when lying down.\n\nYour goal is to reach the dark hole at the end of the path and drop into it standing upright. Roll off the edge and the block tumbles into the clouds, sending you back one move. Orange tiles are fragile: the block can lie across them safely, but if it stands on one the tile cracks and falls away.\n\nThere are forty levels, all generated and solved by computer, so every one is possible and you can always see the fewest moves needed. Match that number to earn three stars. Undo any move, restart whenever you like, and replay any level you have already reached.",
+  "howToPlay": "Swipe or press the arrow keys to roll the block. Get it to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on orange tiles. Try to match the best possible number of moves.",
+  "controls": [
+    {
+      "input": "Swipe",
+      "action": "Roll in that direction"
+    },
+    {
+      "input": "Tap beside the block",
+      "action": "Roll towards the tap"
+    },
+    {
+      "input": "Arrow keys / WASD",
+      "action": "Roll with the keyboard"
+    },
+    {
+      "input": "Z / Backspace",
+      "action": "Undo"
+    },
+    {
+      "input": "R",
+      "action": "Restart the level"
+    }
+  ],
+  "tips": [
+    "Count ahead: rolling twice in a row from standing brings the block upright again two tiles away.",
+    "Lying down, rolling sideways keeps the block flat.",
+    "Cross fragile tiles lying down.",
+    "Work backwards from the hole: which way must the block arrive?"
+  ],
+  "faq": [
+    {
+      "question": "Is Roll the Block free to play?",
+      "answer": "Yes. Roll the Block is free and runs in your browser, with no download or account."
+    },
+    {
+      "question": "Is every level solvable?",
+      "answer": "Yes. Every level was solved by a computer, which also found the minimum number of moves shown as the best."
+    },
+    {
+      "question": "What happens if the block falls?",
+      "answer": "It tumbles into the sky and returns to where it was before that move, so you can try again straight away."
+    }
+  ],
+  "category": "Puzzle",
+  "tags": [
+    "block",
+    "rolling",
+    "3d puzzle",
+    "logic",
+    "levels"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}

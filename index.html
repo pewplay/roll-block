@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Roll the Block</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #8fc3e8; --accent: #e0743a; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Roll the Block game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Swipe or press the arrow keys to roll the block. Get it to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on orange tiles. Try to match the best possible number of moves.", "controls": [{"input": "Swipe", "action": "Roll in that direction"}, {"input": "Tap beside the block", "action": "Roll towards the tap"}, {"input": "Arrow keys / WASD", "action": "Roll with the keyboard"}, {"input": "Z / Backspace", "action": "Undo"}, {"input": "R", "action": "Restart the level"}], "tips": ["Count ahead: rolling twice in a row from standing brings the block upright again two tiles away.", "Lying down, rolling sideways keeps the block flat.", "Cross fragile tiles lying down.", "Work backwards from the hole: which way must the block arrive?"]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
