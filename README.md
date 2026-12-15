@@ -2,11 +2,11 @@
 
 ▶ **[Play Roll the Block on PewPlay](https://www.pewplay.com/roll-block/)** — free, in your browser, no download.
 
-Roll a wooden block across floating stone tiles and drop it upright into the hole in 40 computer-checked levels. Free 3D puzzle in your browser.
+Roll a wooden block across floating stone tiles and drop it upright into the hole: 40 levels plus endless generated boards. Free 3D puzzle.
 
 ## How to play
 
-Swipe, tap beside the block, use the arrow pad, or press the arrow keys to roll. Get the block to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on the cracked orange tiles. Press Z to undo, H for a hint, R to restart.
+Swipe, tap beside the block, use the arrow pad, or press the arrow keys to roll. Get the block to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on the cracked orange tiles. Press Z to undo, H for a hint, R to restart. In Endless mode, clear board after board: fewer moves over par means more points.
 
 | Input | Action |
 |---|---|

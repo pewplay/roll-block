@@ -133,3 +133,8 @@ html[data-theme="light"] .tool-btn, html[data-theme="light"] .pad-btn {
   .pad-btn { width: 44px; height: 44px; }
   .tool-btn { min-height: 42px; }
 }
+/* Endless ∞: terza scheda + Continue/New run — niente scorrimento sul telefono */
+@media (max-width: 560px) {
+  .pp-start-lead { display: none; }
+  .pp-start-inner { gap: 12px; }
+}

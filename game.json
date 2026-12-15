@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Roll the Block",
-  "description": "Roll a wooden block across floating stone tiles and drop it upright into the hole in 40 computer-checked levels. Free 3D puzzle in your browser.",
-  "about": "Roll the Block is a three-dimensional logic puzzle set high in the sky. A long wooden block, one tile wide and two tiles tall, stands on a path of floating stone tiles. Every move tips it over onto its side or back up onto its end, so the block covers one tile when standing and two when lying down.\n\nYour goal is to reach the dark hole at the end of the path and drop into it standing upright. Roll off the edge and the block tumbles into the clouds, sending you back one move. Orange tiles are fragile: the block can lie across them safely, but if it stands on one the tile cracks and falls away.\n\nThere are forty levels, all generated and solved by computer, so every one is possible and you can always see the fewest moves needed. Match that number to earn three stars. Undo any move, restart whenever you like, ask for a hint arrow when you are stuck, and replay any level you have already reached from the level grid. Your level in progress is saved, so you can continue where you left off.",
-  "howToPlay": "Swipe, tap beside the block, use the arrow pad, or press the arrow keys to roll. Get the block to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on the cracked orange tiles. Press Z to undo, H for a hint, R to restart.",
+  "description": "Roll a wooden block across floating stone tiles and drop it upright into the hole: 40 levels plus endless generated boards. Free 3D puzzle.",
+  "about": "Roll the Block is a three-dimensional logic puzzle set high in the sky. A long wooden block, one tile wide and two tiles tall, stands on a path of floating stone tiles. Every move tips it over onto its side or back up onto its end, so the block covers one tile when standing and two when lying down.\n\nYour goal is to reach the dark hole at the end of the path and drop into it standing upright. Roll off the edge and the block tumbles into the clouds, sending you back one move. Orange tiles are fragile: the block can lie across them safely, but if it stands on one the tile cracks and falls away.\n\nThere are forty levels, all generated and solved by computer, so every one is possible and you can always see the fewest moves needed. Match that number to earn three stars. Undo any move, restart whenever you like, ask for a hint arrow when you are stuck, and replay any level you have already reached from the level grid. Your level in progress is saved, so you can continue where you left off.\n\nFinished all forty? Endless mode generates fresh boards forever, growing bigger with more cracked tiles and a higher par as you go. Every generated board is checked by computer before you see it, so it always has a true fewest-moves par. Chain boards together for a cumulative score and chase your best run.",
+  "howToPlay": "Swipe, tap beside the block, use the arrow pad, or press the arrow keys to roll. Get the block to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on the cracked orange tiles. Press Z to undo, H for a hint, R to restart. In Endless mode, clear board after board: fewer moves over par means more points.",
   "controls": [
     {
       "input": "Swipe",
@@ -60,6 +60,10 @@
     {
       "question": "What does the hint do?",
       "answer": "It draws an arrow for the next roll on a shortest safe route to the hole. A fresh hint counts as one move, like undo; asking again from the same spot is free."
+    },
+    {
+      "question": "What is Endless mode?",
+      "answer": "Endless generates a fresh board every time you clear one, forever. Boards grow bigger, gain more cracked orange tiles and need more moves as your run goes on. Each board is computer-checked with a true par, and your best run score is saved."
     }
   ],
   "category": "Puzzle",
@@ -68,7 +72,8 @@
     "rolling",
     "3d puzzle",
     "logic",
-    "levels"
+    "levels",
+    "endless"
   ],
   "author": "PewPlay",
   "playMode": "SinglePlayer",

@@ -14,7 +14,12 @@
  * queued instead of dropped, falls and blocked actions explained
  * (message + aria-live), real Undo/Hint/Restart buttons and an
  * isometric arrow pad, fragile tiles cracked with an ✕ so nothing
- * is colour alone, true pause. Everything (art, sound) is code. */
+ * is colour alone, true pause. Everything (art, sound) is code.
+ * Endless ∞ (15/12/2026, Alessandro's infinite-mode rule): fresh
+ * generated boards forever from the menu, growing size / fragile
+ * count / par band, each accepted only if the BFS solver finds a
+ * true par in band; cumulative score, separate best and autosave
+ * keys, campaign saves untouched. */
 (function () {
   'use strict';
 
@@ -47,6 +52,7 @@
     tools: $('tools'), btnUndo: $('btn-undo'), btnHint: $('btn-hint'), btnRestart: $('btn-restart'),
     pad: $('pad'), sr: $('sr-status'), start: $('start'), record: $('record'),
     btnContinue: $('btn-continue'), btnPlay: $('btn-play'), btnLevels: $('btn-levels'),
+    btnEndless: $('btn-endless'), btnEndlessNew: $('btn-endless-new'), endlessText: $('endless-text'),
     playTitle: $('play-title'), playText: $('play-text'), levelGrid: $('level-grid'),
     overlay: $('overlay'), ovTitle: $('ov-title'), ovName: $('ov-name'),
     ovText: $('ov-text'), ovStats: $('ov-stats'),
@@ -147,8 +153,94 @@
       });
     });
     G = {
-      idx: i, tiles: tiles, w: L.map[0].length, h: L.map.length,
+      idx: i, endless: false, par: L.par, tiles: tiles, w: L.map[0].length, h: L.map.length,
       start: start, s: [start[0], start[1], 0], goal: goal,
+      moves: 0, anim: null, fall: null, won: false, winT: 0, reported: false,
+      hist: [], intro: reduced ? 0 : 1, broke: null
+    };
+    queued = null; hintDir = null; hintFor = '';
+    syncHud();
+  }
+
+  /* Endless ∞: generated boards, solver-checked with a true par. */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function endlessSpec(n) {
+    if (n <= 1) return { w: 5, h: 6, lo: 6, hi: 9, frag: 0, dens: 0.78 };
+    if (n === 2) return { w: 6, h: 6, lo: 7, hi: 10, frag: 1, dens: 0.76 };
+    if (n <= 4) return { w: 6, h: 7, lo: 8, hi: 12, frag: 2, dens: 0.74 };
+    if (n <= 7) return { w: 7, h: 7, lo: 10, hi: 14, frag: 3, dens: 0.72 };
+    if (n <= 11) return { w: 8, h: 7, lo: 12, hi: 17, frag: 5, dens: 0.70 };
+    if (n <= 16) return { w: 9, h: 7, lo: 14, hi: 20, frag: 6, dens: 0.68 };
+    return { w: 10, h: 7, lo: 15, hi: 22, frag: 7, dens: 0.66 };
+  }
+  function solveParTiles(tiles, start, goal) {
+    var gk = goal[0] + ',' + goal[1] + ',0';
+    var seen = {}; seen[start[0] + ',' + start[1] + ',0'] = 0;
+    var q = [[start[0], start[1], 0]];
+    while (q.length) {
+      var s = q.shift(), d = seen[s.join(',')];
+      var dirs = ['L', 'R', 'U', 'D'];
+      for (var i = 0; i < 4; i++) {
+        var tt = next(s, dirs[i]), tk = tt.join(',');
+        if (seen[tk] !== undefined) continue;
+        var cs = cells(tt), ok = true;
+        for (var j = 0; j < cs.length; j++) if (!tiles[cs[j][0] + ',' + cs[j][1]]) ok = false;
+        if (tt[2] === 0 && tiles[tt[0] + ',' + tt[1]] === 'o') ok = false;
+        if (!ok) continue;
+        if (tk === gk) return d + 1;
+        seen[tk] = d + 1; q.push(tt);
+      }
+    }
+    return null;
+  }
+  function genEndless(n, seed) {
+    var sp = endlessSpec(n), rnd = mulberry32(seed), best = null;
+    for (var att = 0; att < 400; att++) {
+      var tiles = {}, x, y;
+      for (y = 0; y < sp.h; y++) for (x = 0; x < sp.w; x++)
+        if (rnd() < sp.dens) tiles[x + ',' + y] = '#';
+      var keys = Object.keys(tiles);
+      if (keys.length < 10) continue;
+      var s = keys[Math.floor(rnd() * keys.length)].split(',').map(Number);
+      var g = keys[Math.floor(rnd() * keys.length)].split(',').map(Number);
+      if (s[0] === g[0] && s[1] === g[1]) continue;
+      if (Math.abs(s[0] - g[0]) + Math.abs(s[1] - g[1]) < 4) continue;
+      tiles[g[0] + ',' + g[1]] = 'G';
+      var cand = keys.filter(function (k) { return tiles[k] === '#' && k !== s.join(','); });
+      for (var i = 0; i < sp.frag && cand.length; i++)
+        tiles[cand.splice(Math.floor(rnd() * cand.length), 1)[0]] = 'o';
+      var par = solveParTiles(tiles, s, g);
+      if (par === null) continue;
+      if (!best || par > best.par) best = { tiles: tiles, start: s, goal: g, par: par };
+      if (par >= sp.lo && par <= sp.hi)
+        return { tiles: tiles, w: sp.w, h: sp.h, start: s, goal: g, par: par, fallback: false };
+    }
+    if (best) { best.w = sp.w; best.h = sp.h; best.fallback = true; }
+    return best;
+  }
+  function endlessBest() {
+    var b = store.get('endlessBest', null);
+    return (b && typeof b === 'object' && b.score > 0) ? b : { score: 0, boards: 0 };
+  }
+  function readEndlessSave() {
+    var sv = store.get('endlessSave', null);
+    if (!sv || typeof sv !== 'object' || !(sv.board >= 1) || typeof sv.runSeed !== 'number') return null;
+    return sv;
+  }
+  function loadEndless(board, runSeed, score) {
+    var seed = (runSeed ^ Math.imul(board, 2654435761)) >>> 0;
+    var gen = genEndless(board, seed);
+    G = {
+      idx: -1, endless: true, board: board, runSeed: runSeed, score: score || 0,
+      par: gen.par, tiles: gen.tiles, w: gen.w, h: gen.h,
+      start: gen.start, s: [gen.start[0], gen.start[1], 0], goal: gen.goal,
       moves: 0, anim: null, fall: null, won: false, winT: 0, reported: false,
       hist: [], intro: reduced ? 0 : 1, broke: null
     };
@@ -205,17 +297,27 @@
   }
   function syncHud() {
     if (!G) return;
-    var L = LEVELS[G.idx];
     var small = window.innerWidth < 560;
-    ui.chipLevel.textContent = small ? '▦ ' + (G.idx + 1) + '/' + LEVELS.length
-      : '▦ Level ' + (G.idx + 1) + ' / ' + LEVELS.length;
+    if (G.endless) {
+      ui.chipLevel.textContent = small ? '∞ ' + G.board : '∞ Endless · Board ' + G.board;
+      ui.chipBest.textContent = small ? '★ par ' + G.par + ' · ' + G.score
+        : '★ par ' + G.par + ' · Score ' + G.score;
+    } else {
+      ui.chipLevel.textContent = small ? '▦ ' + (G.idx + 1) + '/' + LEVELS.length
+        : '▦ Level ' + (G.idx + 1) + ' / ' + LEVELS.length;
+      ui.chipBest.textContent = small ? '★ par ' + G.par : '★ Best possible ' + G.par;
+    }
     ui.chipMoves.textContent = small ? '↻ ' + G.moves
       : '↻ ' + G.moves + (G.moves === 1 ? ' move' : ' moves');
-    ui.chipBest.textContent = small ? '★ par ' + L.par : '★ Best possible ' + L.par;
     ui.btnUndo.disabled = !G.hist.length || !!G.anim || !!G.fall || G.won;
   }
   function saveProgress() {
     if (!G || G.won) return;
+    if (G.endless) {
+      store.set('endlessSave', { runSeed: G.runSeed, board: G.board, score: G.score,
+        s: G.s, moves: G.moves, hist: G.hist });
+      return;
+    }
     if (G.moves === 0 && !G.hist.length) { store.del('save'); return; }
     store.set('save', { idx: G.idx, s: G.s, moves: G.moves, hist: G.hist });
   }
@@ -260,7 +362,8 @@
     if (s[2] === 0 && s[0] === G.goal[0] && s[1] === G.goal[1]) {
       G.won = true; G.winT = 0;
       queued = null;
-      announce('Level ' + (G.idx + 1) + ' complete in ' + G.moves + ' moves.');
+      announce(G.endless ? 'Endless board ' + G.board + ' complete in ' + G.moves + ' moves.'
+        : 'Level ' + (G.idx + 1) + ' complete in ' + G.moves + ' moves.');
       return;
     }
     saveProgress();
@@ -279,6 +382,15 @@
   }
   function restart() {
     if (state !== 'playing' || !G) return;
+    if (G.endless) {
+      var board = G.board, runSeed = G.runSeed, score = G.score;
+      loadEndless(board, runSeed, score);
+      saveProgress();
+      Snd.back();
+      showMsg('Endless board ' + board + ' restarted.', 1.4);
+      syncHud();
+      return;
+    }
     var idx = G.idx;
     load(idx);
     store.del('save');
@@ -289,7 +401,7 @@
   function hint() {
     if (state !== 'playing' || !G || G.won) return;
     if (G.anim || G.fall) { showMsg('Wait for the block to settle.'); Snd.bump(); return; }
-    var key = G.idx + ':' + G.s.join(',');
+    var key = (G.endless ? 'e' + G.board + ':' + G.runSeed : G.idx) + ':' + G.s.join(',');
     if (hintDir && hintFor === key) {
       showMsg('Hint: roll ' + DIR_ARROW[hintDir] + ' (' + DIR_NAME[hintDir] + ').', 2.4);
       return;
@@ -303,7 +415,38 @@
       path.length + ' rolls to the hole · +1 move', 3);
     saveProgress(); syncHud();
   }
+  function winEndless() {
+    var earned = Math.max(100, 500 + G.par * 25 - 20 * Math.max(0, G.moves - G.par));
+    var total = G.score + earned;
+    var eb = endlessBest();
+    if (total > eb.score) store.set('endlessBest', { score: total, boards: G.board });
+    /* the run now continues at the next board, even via the menu */
+    store.set('endlessSave', { runSeed: G.runSeed, board: G.board + 1, score: total, s: null, moves: 0, hist: [] });
+    Snd.win();
+    state = 'over';
+    var st = starsFor(G.moves, G.par);
+    var board = G.board, runSeed = G.runSeed, score = G.score;
+    showPanel({
+      eyebrow: 'ENDLESS ∞ · BOARD ' + board + ' COMPLETE',
+      name: G.moves <= G.par ? 'Perfect roll!' : 'Board complete',
+      text: '★'.repeat(st) + '☆'.repeat(3 - st) + '  +' + earned + ' points' +
+        (G.moves <= G.par ? ' — fewest possible moves.' : ' — ' + (G.moves - G.par) + ' over par.') +
+        ' Boards keep coming, bigger and trickier.',
+      stats: [
+        { b: G.moves, s: 'Moves' },
+        { b: G.par, s: 'Par' },
+        { b: total, s: 'Score' }
+      ],
+      primary: 'Next board ∞',
+      secondary: 'Replay board',
+      tertiary: 'Main menu'
+    });
+    ui.ovPrimary.onclick = function () { hidePanel(); startEndlessBoard(board + 1, runSeed, total, null); };
+    ui.ovSecondary.onclick = function () { hidePanel(); startEndlessBoard(board, runSeed, score, null); };
+    ui.ovTertiary.onclick = function () { hidePanel(); toMenu(); };
+  }
   function win() {
+    if (G.endless) { winEndless(); return; }
     var L = LEVELS[G.idx], best = bestMap(), prev = best[G.idx];
     var rec = prev === undefined || G.moves < prev;
     if (rec) { best[G.idx] = G.moves; store.set('best', best); }
@@ -640,8 +783,17 @@
     ui.playTitle.textContent = 'Play level ' + (cur + 1);
     ui.btnPlay.textContent = 'Play level ' + (cur + 1);
     var done = Object.keys(bestMap()).length;
+    var eb = endlessBest(), esv = readEndlessSave();
+    ui.btnEndless.textContent = esv
+      ? 'Continue Endless · Board ' + esv.board + ' · ' + (esv.score || 0) + ' pts'
+      : 'Endless ∞';
+    ui.btnEndlessNew.classList.toggle('hidden', !esv);
+    ui.endlessText.textContent = 'Fresh generated boards forever, bigger and trickier as you go. ' +
+      'Every board is computer-checked with a true par.' +
+      (eb.score ? ' Best run: ' + eb.score + ' pts · board ' + eb.boards + '.' : '');
     ui.record.textContent = 'Levels reached ' + Math.min(unlocked(), LEVELS.length) + ' / ' + LEVELS.length +
-      ' · completed ' + done + ' · ★ ' + totalStars() + ' / ' + LEVELS.length * 3;
+      ' · completed ' + done + ' · ★ ' + totalStars() + ' / ' + LEVELS.length * 3 +
+      (eb.score ? ' · ∞ best ' + eb.score : '');
     buildGrid(cur);
   }
   function buildGrid(cur) {
@@ -684,7 +836,7 @@
     hidePanel();
     setPlayingUI(true);
     syncHud();
-    announce('Level ' + (G.idx + 1) + '. Best possible ' + LEVELS[G.idx].par + ' moves. Roll the block upright into the hole.');
+    announce('Level ' + (G.idx + 1) + '. Best possible ' + G.par + ' moves. Roll the block upright into the hole.');
     if (G.idx === 0 && G.moves === 0) showMsg('Roll the block upright into the hole · avoid standing on ✕ tiles', 3.2);
   }
   function continueGame() {
@@ -698,22 +850,66 @@
     syncHud();
     showMsg('Continued level ' + (G.idx + 1) + ' at ' + G.moves + ' moves.', 2);
   }
+  function startEndlessBoard(board, runSeed, score, restore) {
+    Snd.init();
+    loadEndless(board, runSeed, score);
+    if (restore && Array.isArray(restore.s) && restore.s.length === 3) {
+      G.s = restore.s.slice();
+      G.moves = restore.moves | 0;
+      G.hist = Array.isArray(restore.hist)
+        ? restore.hist.filter(function (h) { return Array.isArray(h) && h.length === 3; }) : [];
+      G.intro = 0;
+    }
+    state = 'playing';
+    ui.start.classList.add('hidden');
+    hidePanel();
+    setPlayingUI(true);
+    saveProgress();
+    syncHud();
+    announce('Endless board ' + board + '. Par ' + G.par + ' moves. Score ' + G.score +
+      '. Roll the block upright into the hole.');
+    if (board === 1 && G.moves === 0)
+      showMsg('Endless ∞ · fresh boards forever · par ' + G.par, 3);
+  }
+  function startEndless(fresh) {
+    var sv = fresh ? null : readEndlessSave();
+    if (sv) { startEndlessBoard(sv.board, sv.runSeed, sv.score || 0, sv); return; }
+    var runSeed = (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+    startEndlessBoard(1, runSeed, 0, null);
+  }
   function pause() {
     if (state !== 'playing') return;
     state = 'paused';
     saveProgress();
-    showPanel({
-      eyebrow: 'PAUSED',
-      name: 'Level ' + (G.idx + 1),
-      text: G.moves + ' moves so far · best possible ' + LEVELS[G.idx].par +
-        '. Orange ✕ tiles crack under a standing block — cross them lying down.',
-      stats: [
-        { b: G.moves, s: 'Moves' },
-        { b: LEVELS[G.idx].par, s: 'Best possible' },
-        { b: '★ ' + totalStars(), s: 'Total stars' }
-      ],
-      primary: 'Resume', secondary: 'Restart level', tertiary: 'Main menu'
-    });
+    if (G.endless) {
+      var eb = endlessBest();
+      showPanel({
+        eyebrow: 'PAUSED · ENDLESS ∞',
+        name: 'Board ' + G.board,
+        text: G.moves + ' moves so far · par ' + G.par + ' · score ' + G.score +
+          (eb.score ? ' · best run ' + eb.score : '') +
+          '. Orange ✕ tiles crack under a standing block — cross them lying down.',
+        stats: [
+          { b: G.moves, s: 'Moves' },
+          { b: G.par, s: 'Par' },
+          { b: G.score, s: 'Score' }
+        ],
+        primary: 'Resume', secondary: 'Restart board', tertiary: 'Main menu'
+      });
+    } else {
+      showPanel({
+        eyebrow: 'PAUSED',
+        name: 'Level ' + (G.idx + 1),
+        text: G.moves + ' moves so far · best possible ' + G.par +
+          '. Orange ✕ tiles crack under a standing block — cross them lying down.',
+        stats: [
+          { b: G.moves, s: 'Moves' },
+          { b: G.par, s: 'Best possible' },
+          { b: '★ ' + totalStars(), s: 'Total stars' }
+        ],
+        primary: 'Resume', secondary: 'Restart level', tertiary: 'Main menu'
+      });
+    }
     ui.ovPrimary.onclick = function () { hidePanel(); state = 'playing'; };
     ui.ovSecondary.onclick = function () { hidePanel(); state = 'playing'; restart(); };
     ui.ovTertiary.onclick = function () { hidePanel(); toMenu(); };
@@ -775,6 +971,8 @@
     startLevel(clamp(+store.get('cur', 0) || 0, 0, LEVELS.length - 1), true);
   });
   ui.btnContinue.addEventListener('click', continueGame);
+  ui.btnEndless.addEventListener('click', function () { startEndless(false); });
+  ui.btnEndlessNew.addEventListener('click', function () { startEndless(true); });
   ui.btnLevels.addEventListener('click', function () {
     var open = ui.levelGrid.classList.toggle('hidden') === false;
     ui.btnLevels.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -826,17 +1024,22 @@
     state: function () {
       return {
         state: state,
-        idx: G ? G.idx : -1, s: G ? G.s.slice() : null,
+        idx: G ? G.idx : -1, endless: !!(G && G.endless),
+        board: G && G.endless ? G.board : 0, score: G && G.endless ? G.score : 0,
+        s: G ? G.s.slice() : null,
         moves: G ? G.moves : 0, hist: G ? G.hist.length : 0,
         anim: !!(G && G.anim), fall: !!(G && G.fall), won: !!(G && G.won),
         hint: hintDir, queued: queued,
-        par: G ? LEVELS[G.idx].par : 0,
+        par: G ? G.par : 0,
+        endlessBest: endlessBest(), endlessSave: readEndlessSave(),
         best: bestMap(), max: +store.get('max', 0) || 0,
         cur: +store.get('cur', 0) || 0, played: +store.get('played', 0) || 0,
         stars: totalStars(), save: readSave()
       };
     },
     startLevel: startLevel,
+    startEndless: startEndless,
+    genEndless: genEndless,
     arrange: arrange,
     solve: solve,
     tryMove: tryMove,
