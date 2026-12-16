@@ -15,6 +15,11 @@
  * (message + aria-live), real Undo/Hint/Restart buttons and an
  * isometric arrow pad, fragile tiles cracked with an ✕ so nothing
  * is colour alone, true pause. Everything (art, sound) is code.
+ * Rifacimento profondo: zero-bar HUD (mode top-left, big moves
+ * scoreboard top-centre with par rule and live stars, red
+ * fullscreen top-right also in menu, Esc exits fullscreen without
+ * pausing), touch pad touch-only and translucent, sky/wood/cream
+ * menu cards. Gameplay, levels and saves unchanged.
  * Endless ∞ (15/12/2026, Alessandro's infinite-mode rule): fresh
  * generated boards forever from the menu, growing size / fragile
  * count / par band, each accepted only if the BFS solver finds a
@@ -46,9 +51,11 @@
   var ctx = canvas.getContext('2d');
   var $ = function (id) { return document.getElementById(id); };
   var ui = {
-    hud: $('hud'), chipLevel: $('chip-level'), chipMoves: $('chip-moves'), chipBest: $('chip-best'),
+    hudMode: $('hud-mode'), modeName: $('mode-name'), modeSub: $('mode-sub'),
+    scoreboard: $('scoreboard'), sbMoves: $('sb-moves'), sbPar: $('sb-par'),
+    sbStars: $('sb-stars'), sbFill: $('sb-fill'),
     msg: $('msg'), keysHint: $('keys-hint'), corner: $('corner'),
-    btnPause: $('btn-pause'), btnSound: $('btn-sound'),
+    btnFs: $('btn-fullscreen'), btnPause: $('btn-pause'), btnSound: $('btn-sound'),
     tools: $('tools'), btnUndo: $('btn-undo'), btnHint: $('btn-hint'), btnRestart: $('btn-restart'),
     pad: $('pad'), sr: $('sr-status'), start: $('start'), record: $('record'),
     btnContinue: $('btn-continue'), btnPlay: $('btn-play'), btnLevels: $('btn-levels'),
@@ -297,18 +304,19 @@
   }
   function syncHud() {
     if (!G) return;
-    var small = window.innerWidth < 560;
     if (G.endless) {
-      ui.chipLevel.textContent = small ? '∞ ' + G.board : '∞ Endless · Board ' + G.board;
-      ui.chipBest.textContent = small ? '★ par ' + G.par + ' · ' + G.score
-        : '★ par ' + G.par + ' · Score ' + G.score;
+      ui.modeName.textContent = 'Endless ∞';
+      ui.modeSub.textContent = 'Board ' + G.board + ' · Score ' + G.score;
+      ui.sbPar.textContent = '★ Par ' + G.par + ' · ' + G.score + ' pts';
     } else {
-      ui.chipLevel.textContent = small ? '▦ ' + (G.idx + 1) + '/' + LEVELS.length
-        : '▦ Level ' + (G.idx + 1) + ' / ' + LEVELS.length;
-      ui.chipBest.textContent = small ? '★ par ' + G.par : '★ Best possible ' + G.par;
+      ui.modeName.textContent = 'Level ' + (G.idx + 1) + ' / ' + LEVELS.length;
+      ui.modeSub.textContent = 'Campaign · stand upright in the hole';
+      ui.sbPar.textContent = '★ Best possible ' + G.par;
     }
-    ui.chipMoves.textContent = small ? '↻ ' + G.moves
-      : '↻ ' + G.moves + (G.moves === 1 ? ' move' : ' moves');
+    ui.sbMoves.textContent = G.moves;
+    var st = starsFor(G.moves, G.par);
+    ui.sbStars.textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+    ui.sbFill.style.width = Math.min(100, G.par ? G.moves / G.par * 100 : 0) + '%';
     ui.btnUndo.disabled = !G.hist.length || !!G.anim || !!G.fall || G.won;
   }
   function saveProgress() {
@@ -506,11 +514,14 @@
   function layout() {
     var W = canvas.clientWidth, H = canvas.clientHeight;
     if (!G) { geo = { W: W, H: H, s: 40, cx: W / 2, cy: H / 2 }; return; }
+    /* reserve room for the zero-bar HUD: scoreboard top, tools/pad bottom */
+    var top = W <= 640 ? 168 : (H <= 520 ? 88 : 118);
+    var bottom = H <= 520 ? 84 : 104;
     var n = G.w + G.h;
-    var s = Math.min((W - 24) / n, (H - 170) / (n * 0.5 + 2.6));
-    s = clamp(s, 12, 72);
+    var s = Math.min((W - 36) / n, (H - top - bottom) / (n * 0.5 + 2.6));
+    s = clamp(s, 12, 84);
     var cx = W / 2 - (G.w - G.h) * s / 2;
-    var cy = (H - n * 0.5 * s) / 2 + s * 1.15;
+    var cy = top + (H - top - bottom - n * 0.5 * s) / 2 + s * 1.15;
     geo = { W: W, H: H, s: s, cx: cx, cy: cy };
   }
   function P(x, y, z) {
@@ -665,15 +676,16 @@
       }
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#f4ecd2';
-      ctx.beginPath(); ctx.arc(W - 64, 76, 22, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 92, Math.max(150, H * 0.24), 22, 0, 7); ctx.fill();
       ctx.fillStyle = '#16263e';
-      ctx.beginPath(); ctx.arc(W - 54, 68, 19, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 82, Math.max(150, H * 0.24) - 8, 19, 0, 7); ctx.fill();
     } else {
-      var sg = ctx.createRadialGradient(W - 70, 66, 4, W - 70, 66, 90);
+      var sunY = Math.max(150, H * 0.24);
+      var sg = ctx.createRadialGradient(W - 92, sunY, 4, W - 92, sunY, 90);
       sg.addColorStop(0, 'rgba(255,236,160,.95)'); sg.addColorStop(1, 'rgba(255,236,160,0)');
-      ctx.fillStyle = sg; ctx.fillRect(W - 170, 0, 170, 170);
+      ctx.fillStyle = sg; ctx.fillRect(W - 192, sunY - 100, 200, 200);
       ctx.fillStyle = '#ffe98a';
-      ctx.beginPath(); ctx.arc(W - 70, 66, 24, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(W - 92, sunY, 24, 0, 7); ctx.fill();
     }
     /* clouds, deterministic */
     ctx.fillStyle = dark ? 'rgba(190,210,235,.15)' : 'rgba(255,255,255,.62)';
@@ -689,6 +701,21 @@
         ctx.fill();
       }
     }
+    /* distant floating islets, deterministic, behind the board */
+    var islets = [[0.07, 0.34, 34], [0.93, 0.56, 42], [0.11, 0.76, 28], [0.06, 0.58, 22]];
+    islets.forEach(function (it) {
+      var ix = it[0] * W, iy = it[1] * H, iw = it[2];
+      ctx.fillStyle = dark ? 'rgba(125,140,160,.28)' : 'rgba(150,145,132,.38)';
+      ctx.beginPath();
+      ctx.moveTo(ix - iw, iy); ctx.lineTo(ix, iy - iw * 0.42);
+      ctx.lineTo(ix + iw, iy); ctx.lineTo(ix, iy + iw * 0.42);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = dark ? 'rgba(90,105,125,.28)' : 'rgba(110,104,92,.38)';
+      ctx.beginPath();
+      ctx.moveTo(ix - iw, iy); ctx.lineTo(ix, iy + iw * 0.42);
+      ctx.lineTo(ix + iw, iy); ctx.lineTo(ix, iy + iw * 0.95);
+      ctx.closePath(); ctx.fill();
+    });
   }
   function draw() {
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -771,7 +798,8 @@
   }
   function hidePanel() { ui.overlay.classList.add('hidden'); }
   function setPlayingUI(on) {
-    [ui.hud, ui.corner, ui.tools, ui.pad, ui.keysHint].forEach(function (el) {
+    [ui.hudMode, ui.scoreboard, ui.tools, ui.pad, ui.keysHint,
+     ui.btnPause, ui.btnSound].forEach(function (el) {
       el.classList.toggle('hidden', !on);
     });
   }
@@ -955,9 +983,35 @@
     else if (e.code === 'KeyH') { if (state === 'playing') hint(); }
     else if (e.code === 'KeyR') { if (state === 'playing') restart(); }
     else if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (e.code === 'Escape' && fsElement()) return; /* Esc exits fullscreen, no pause */
       if (state === 'playing') pause();
       else if (state === 'paused') { hidePanel(); state = 'playing'; }
     }
+  });
+  /* fullscreen: red button inside the game, also in menu.
+     iPhone Safari has no element fullscreen: hidden there.
+     If the request is refused (iframe) it hides itself. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { ui.btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) ui.btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  ui.btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur(); Snd.init();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { ui.btnFs.classList.add('hidden'); });
+    } catch (err) { ui.btnFs.classList.add('hidden'); }
   });
   ui.btnPause.addEventListener('click', pause);
   ui.btnSound.addEventListener('click', function () {
