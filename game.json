@@ -1,9 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Roll the Block",
-  "description": "Roll a wooden block across floating stone tiles and drop it upright into the hole: 40 levels plus endless generated boards. Free 3D puzzle.",
+  "seoTitle": "Roll the Block: Free 3D Logic Puzzle Online",
+  "description": "Roll the Block is a free online 3D puzzle: tip a wooden block across stone tiles into the hole, with 40 levels plus endless generated boards.",
   "about": "Roll the Block is a three-dimensional logic puzzle set high in the sky. A long wooden block, one tile wide and two tiles tall, stands on a path of floating stone tiles. Every move tips it over onto its side or back up onto its end, so the block covers one tile when standing and two when lying down.\n\nYour goal is to reach the dark hole at the end of the path and drop into it standing upright. Roll off the edge and the block tumbles into the clouds, sending you back one move. Orange tiles are fragile: the block can lie across them safely, but if it stands on one the tile cracks and falls away.\n\nThere are forty levels, all generated and solved by computer, so every one is possible and you can always see the fewest moves needed. Match that number to earn three stars. Undo any move, restart whenever you like, ask for a hint arrow when you are stuck, and replay any level you have already reached from the level grid. Your level in progress is saved, so you can continue where you left off.\n\nFinished all forty? Endless mode generates fresh boards forever, growing bigger with more cracked tiles and a higher par as you go. Every generated board is checked by computer before you see it, so it always has a true fewest-moves par. Chain boards together for a cumulative score and chase your best run.",
-  "howToPlay": "Swipe, tap beside the block, use the touch arrow pad, or press the arrow keys to roll. Get the block to stand upright on the hole to finish the level. Do not roll off the edges, and do not stand the block on the cracked orange tiles. Press Z to undo, H for a hint, R to restart. In Endless mode, clear board after board: fewer moves over par means more points. The red button top-right switches to fullscreen.",
+  "howToPlay": "Roll the Block is a 3D logic puzzle where your goal is to drop a long block into the dark hole while it stands upright. Roll it by swiping, tapping beside it, using the touch arrow pad or pressing the arrow keys. The block covers one tile when standing and two when lying down. Do not roll off the edges, which sends you back one move. Never stand the block on cracked orange tiles, although you can lie across them.\n\nPress Z to undo, H for a hint and R to restart. There are forty levels, and matching the fewest moves earns three stars. Endless mode then creates new boards that grow bigger and harder, and fewer moves over par means more points.",
   "controls": [
     {
       "input": "Swipe",
@@ -49,6 +50,10 @@
     "Work backwards from the hole: which way must the block arrive?"
   ],
   "faq": [
+    {
+      "question": "How do you play Roll the Block?",
+      "answer": "Tip the block across the floating tiles one move at a time, planning its position so that it arrives standing on the hole. Fragile tiles can only be crossed lying down."
+    },
     {
       "question": "Is Roll the Block free to play?",
       "answer": "Yes. Roll the Block is free and runs in your browser, with no download or account."
